@@ -66,7 +66,7 @@ from .raf import (
     raf_probe,
 )
 
-__version__ = "0.3.2"
+__version__ = "0.3.3"
 
 __all__ = [
     "Aegis128L",
