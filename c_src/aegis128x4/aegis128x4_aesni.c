@@ -10,6 +10,7 @@
 #    ifdef __clang__
 #        pragma clang attribute push(__attribute__((target("aes,avx"))), apply_to = function)
 #    elif defined(__GNUC__)
+#        pragma GCC push_options
 #        pragma GCC target("aes,avx")
 #    endif
 
@@ -92,9 +93,21 @@ aegis128x4_update(aes_block_t *const state, const aes_block_t d1, const aes_bloc
 
 #    include "aegis128x4_common.h"
 
+#    define LANES_BYTES       16
+#    define LANES_T           __m128i
+#    define LANES_LOAD(A)     _mm_loadu_si128((const __m128i *) (const void *) (A))
+#    define LANES_STORE(A, B) _mm_storeu_si128((__m128i *) (void *) (A), (B))
+#    define LANES_XOR(A, B)   _mm_xor_si128((A), (B))
+#    define LANES_AND(A, B)   _mm_and_si128((A), (B))
+#    define LANES_ENC(A, B)   _mm_aesenc_si128((A), (B))
+
+#    include "aegis128x4_lanes.h"
+
 struct aegis128x4_implementation aegis128x4_aesni_implementation = {
     .encrypt_detached        = encrypt_detached,
     .decrypt_detached        = decrypt_detached,
+    .encrypt_detached_large  = encrypt_detached_lanes,
+    .decrypt_detached_large  = decrypt_detached_lanes,
     .encrypt_unauthenticated = encrypt_unauthenticated,
     .decrypt_unauthenticated = decrypt_unauthenticated,
     .stream                  = stream,
@@ -114,6 +127,8 @@ struct aegis128x4_implementation aegis128x4_aesni_implementation = {
 
 #    ifdef __clang__
 #        pragma clang attribute pop
+#    elif defined(__GNUC__)
+#        pragma GCC pop_options
 #    endif
 
 #endif

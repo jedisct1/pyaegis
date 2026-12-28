@@ -715,6 +715,68 @@ class Aegis256X4(_AEGISWithDetached):
     _decrypt_detached_func = lib.aegis256x4_decrypt_detached
 
 
+class Aegis128XA(_AEGISWithDetached):
+    """
+    AEGIS-128XA - adaptive variant, for messages that can be short or long.
+
+    Uses a 16-byte key and 16-byte nonce.
+    The longest of the message and the associated data selects the actual variant:
+
+    - AEGIS-128L below 2048 bytes
+    - AEGIS-128X2 below 8192 bytes
+    - AEGIS-128X4 from 8192 bytes
+
+    The choice doesn't depend on the CPU, so messages can be decrypted on any machine.
+    This is not part of the AEGIS specification, so both sides must use the same rule.
+
+    Don't use the same key with other variants, and always use the same tag size with a given key.
+
+    Example:
+        >>> cipher = Aegis128XA()
+        >>> key = cipher.random_key()
+        >>> nonce = cipher.random_nonce()
+        >>> ciphertext = cipher.encrypt(key, nonce, b"secret message")
+        >>> plaintext = cipher.decrypt(key, nonce, ciphertext)
+    """
+
+    KEY_SIZE = 16
+    NONCE_SIZE = 16
+
+    _encrypt_detached_func = lib.aegis128xa_encrypt_detached
+    _decrypt_detached_func = lib.aegis128xa_decrypt_detached
+
+
+class Aegis256XA(_AEGISWithDetached):
+    """
+    AEGIS-256XA - adaptive variant, for messages that can be short or long.
+
+    Uses a 32-byte key and 32-byte nonce.
+    The longest of the message and the associated data selects the actual variant:
+
+    - AEGIS-256 below 2048 bytes
+    - AEGIS-256X2 below 8192 bytes
+    - AEGIS-256X4 from 8192 bytes
+
+    The choice doesn't depend on the CPU, so messages can be decrypted on any machine.
+    This is not part of the AEGIS specification, so both sides must use the same rule.
+
+    Don't use the same key with other variants, and always use the same tag size with a given key.
+
+    Example:
+        >>> cipher = Aegis256XA()
+        >>> key = cipher.random_key()
+        >>> nonce = cipher.random_nonce()
+        >>> ciphertext = cipher.encrypt(key, nonce, b"secret message")
+        >>> plaintext = cipher.decrypt(key, nonce, ciphertext)
+    """
+
+    KEY_SIZE = 32
+    NONCE_SIZE = 32
+
+    _encrypt_detached_func = lib.aegis256xa_encrypt_detached
+    _decrypt_detached_func = lib.aegis256xa_decrypt_detached
+
+
 # MAC classes for message authentication
 
 

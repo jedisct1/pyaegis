@@ -2,7 +2,7 @@
 Python bindings for libaegis - high-performance AEGIS authenticated encryption.
 
 This module provides Pythonic interfaces to the AEGIS family of authenticated
-encryption algorithms (AEGIS-128L, AEGIS-256, and their multi-lane variants).
+encryption algorithms (AEGIS-128L, AEGIS-256, and their multi-lane and adaptive variants).
 
 Basic usage:
     >>> from pyaegis import Aegis128L
@@ -19,9 +19,11 @@ from .aegis import (
     Aegis128L,
     Aegis128X2,
     Aegis128X4,
+    Aegis128XA,
     Aegis256,
     Aegis256X2,
     Aegis256X4,
+    Aegis256XA,
     AegisError,
     AegisMac128L,
     AegisMac128X2,
@@ -70,9 +72,11 @@ __all__ = [
     "Aegis128L",
     "Aegis128X2",
     "Aegis128X4",
+    "Aegis128XA",
     "Aegis256",
     "Aegis256X2",
     "Aegis256X4",
+    "Aegis256XA",
     "AegisError",
     "AegisMac128L",
     "AegisMac128X2",

@@ -246,6 +246,40 @@ def build_ffi():
         void aegis256x4_mac_reset(aegis256x4_mac_state *st_);
         void aegis256x4_mac_state_clone(aegis256x4_mac_state *dst, const aegis256x4_mac_state *src);
 
+        // AEGIS-128XA
+        size_t aegis128xa_keybytes(void);
+        size_t aegis128xa_npubbytes(void);
+        size_t aegis128xa_abytes_min(void);
+        size_t aegis128xa_abytes_max(void);
+
+        int aegis128xa_encrypt_detached(uint8_t *c, uint8_t *mac, size_t maclen, const uint8_t *m,
+                                        size_t mlen, const uint8_t *ad, size_t adlen, const uint8_t *npub,
+                                        const uint8_t *k);
+        int aegis128xa_decrypt_detached(uint8_t *m, const uint8_t *c, size_t clen, const uint8_t *mac,
+                                        size_t maclen, const uint8_t *ad, size_t adlen, const uint8_t *npub,
+                                        const uint8_t *k);
+        int aegis128xa_encrypt(uint8_t *c, size_t maclen, const uint8_t *m, size_t mlen, const uint8_t *ad,
+                               size_t adlen, const uint8_t *npub, const uint8_t *k);
+        int aegis128xa_decrypt(uint8_t *m, const uint8_t *c, size_t clen, size_t maclen, const uint8_t *ad,
+                               size_t adlen, const uint8_t *npub, const uint8_t *k);
+
+        // AEGIS-256XA
+        size_t aegis256xa_keybytes(void);
+        size_t aegis256xa_npubbytes(void);
+        size_t aegis256xa_abytes_min(void);
+        size_t aegis256xa_abytes_max(void);
+
+        int aegis256xa_encrypt_detached(uint8_t *c, uint8_t *mac, size_t maclen, const uint8_t *m,
+                                        size_t mlen, const uint8_t *ad, size_t adlen, const uint8_t *npub,
+                                        const uint8_t *k);
+        int aegis256xa_decrypt_detached(uint8_t *m, const uint8_t *c, size_t clen, const uint8_t *mac,
+                                        size_t maclen, const uint8_t *ad, size_t adlen, const uint8_t *npub,
+                                        const uint8_t *k);
+        int aegis256xa_encrypt(uint8_t *c, size_t maclen, const uint8_t *m, size_t mlen, const uint8_t *ad,
+                               size_t adlen, const uint8_t *npub, const uint8_t *k);
+        int aegis256xa_decrypt(uint8_t *m, const uint8_t *c, size_t clen, size_t maclen, const uint8_t *ad,
+                               size_t adlen, const uint8_t *npub, const uint8_t *k);
+
         // Random Access File (RAF) API
 
         // RAF constants
@@ -474,9 +508,11 @@ def build_ffi():
         "aegis128l/*.c",
         "aegis128x2/*.c",
         "aegis128x4/*.c",
+        "aegis128xa/*.c",
         "aegis256/*.c",
         "aegis256x2/*.c",
         "aegis256x4/*.c",
+        "aegis256xa/*.c",
         "common/*.c",
         "raf/*.c",
     ]
@@ -507,9 +543,11 @@ def build_ffi():
         #include <aegis128l.h>
         #include <aegis128x2.h>
         #include <aegis128x4.h>
+        #include <aegis128xa.h>
         #include <aegis256.h>
         #include <aegis256x2.h>
         #include <aegis256x4.h>
+        #include <aegis256xa.h>
         """,
         sources=c_sources,
         include_dirs=[str(include_dir)],

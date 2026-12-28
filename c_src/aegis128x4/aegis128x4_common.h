@@ -763,6 +763,8 @@ state_encrypt_final(aegis128x4_state *st_, uint8_t *mac, size_t maclen)
     aegis128x4_mac(mac, maclen, st->adlen, st->mlen, blocks);
 
     memcpy(st->blocks, blocks, sizeof blocks);
+    memset(st->buf, 0, sizeof st->buf);
+    st->pos = 0;
 
     return 0;
 }
@@ -891,6 +893,8 @@ state_decrypt_final(aegis128x4_state *st_, const uint8_t *mac, size_t maclen)
     }
 
     memcpy(st->blocks, blocks, sizeof blocks);
+    memset(st->buf, 0, sizeof st->buf);
+    st->pos = 0;
 
     return ret;
 }
@@ -931,6 +935,9 @@ state_mac_update(aegis128x4_mac_state *st_, const uint8_t *ad, size_t adlen)
     size_t i;
     size_t left;
 
+    if (adlen == 0) {
+        return 0;
+    }
     memcpy(blocks, st->blocks, sizeof blocks);
 
     left = st->adlen % RATE;

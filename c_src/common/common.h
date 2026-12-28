@@ -17,6 +17,9 @@ static int errno;
 
 #include "aegis.h"
 
+#define AEGIS_XA_X2_MIN 2048
+#define AEGIS_XA_X4_MIN 8192
+
 enum aegis_bulk_operation {
     AEGIS_BULK_ENCRYPT,
     AEGIS_BULK_DECRYPT,
@@ -107,6 +110,21 @@ enum aegis_bulk_operation {
 #    define AEGIS_NOINLINE      __declspec(noinline)
 #endif
 
+/*
+ * With ASan, GCC can place a 64-byte stack buffer at an address that isn't 64-byte aligned, and still use aligned AVX-512 moves on it, which crash.
+ * Hiding the address from GCC makes it use unaligned moves.
+ */
+#if defined(__SANITIZE_ADDRESS__) && defined(__GNUC__) && !defined(__clang__)
+#    define AEGIS_ASAN_UNALIGNED(P)       \
+        __extension__({                   \
+            __typeof__((P) + 0) p_ = (P); \
+            __asm__("" : "+r"(p_));       \
+            p_;                           \
+        })
+#else
+#    define AEGIS_ASAN_UNALIGNED(P) (P)
+#endif
+
 /* GCC reuses one zeroed register and copies it before every AESE, which is slow. This gives each AESE a fresh zero instead. */
 #if defined(__aarch64__) && defined(__GNUC__) && !defined(__clang__)
 #    define AEGIS_NEON_ZERO()                                   \
@@ -137,6 +155,22 @@ enum aegis_bulk_operation {
 #ifndef CRYPTO_ALIGN_LOOP
 #    define CRYPTO_ALIGN_LOOP(x)
 #endif
+
+static inline void
+aegis_memzero(void *buf, size_t len)
+{
+#if defined(__GNUC__) || defined(__clang__)
+    memset(buf, 0, len);
+    __asm__ __volatile__("" : : "r"(buf) : "memory");
+#else
+    volatile unsigned char * volatile p = (volatile unsigned char * volatile) buf;
+    size_t                  i;
+
+    for (i = 0; i < len; i++) {
+        p[i] = 0;
+    }
+#endif
+}
 
 #define LOAD32_LE(SRC) load32_le(SRC)
 static inline uint32_t

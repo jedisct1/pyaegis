@@ -20,6 +20,7 @@ Python bindings for libaegis - high-performance AEGIS authenticated encryption.
     - [Detached Tag Mode](#detached-tag-mode)
     - [Pre-allocated Buffers](#pre-allocated-buffers)
     - [Tag Size](#tag-size)
+    - [Adaptive Variants](#adaptive-variants)
     - [In-Place Encryption/Decryption](#in-place-encryptiondecryption)
     - [Streaming Encryption/Decryption](#streaming-encryptiondecryption)
       - [Streaming Encryption](#streaming-encryption)
@@ -55,10 +56,12 @@ AEGIS is a high-performance authenticated cipher that provides both confidential
 - AEGIS-128X4: 16-byte key, 16-byte nonce (recommended on high-end Intel CPUs)
 - AEGIS-256X2: 32-byte key, 32-byte nonce
 - AEGIS-256X4: 32-byte key, 32-byte nonce (recommended if a 256-bit nonce is required)
+- AEGIS-128XA: 16-byte key, 16-byte nonce, picks one of the 128-bit variants according to the input size
+- AEGIS-256XA: 32-byte key, 32-byte nonce, picks one of the 256-bit variants according to the input size
 
 #### Message Authentication Codes (MAC)
 
-All AEAD variants have corresponding MAC variants for authentication without encryption:
+All AEAD variants except the adaptive ones have corresponding MAC variants for authentication without encryption:
 
 - AegisMac128L, AegisMac256
 - AegisMac128X2, AegisMac128X4
@@ -204,6 +207,37 @@ By default, a 32-byte (256-bit) tag is used for maximum security. You can also u
 ```python
 cipher = Aegis128L(tag_size=16)
 ```
+
+### Adaptive Variants
+
+If your messages can be short or long, `Aegis128XA` and `Aegis256XA` pick the variant for you:
+
+```python
+from pyaegis import Aegis128XA
+
+cipher = Aegis128XA()
+key = cipher.random_key()
+nonce = cipher.random_nonce()
+
+ciphertext = cipher.encrypt(key, nonce, b"secret")
+plaintext = cipher.decrypt(key, nonce, ciphertext)
+```
+
+They have the same methods as the multi-lane variants, including detached and in-place operations.
+
+| Longest of the message and the associated data | `Aegis128XA` | `Aegis256XA` |
+| ---------------------------------------------- | ------------ | ------------ |
+| Less than 2048 bytes                           | AEGIS-128L   | AEGIS-256    |
+| 2048 to 8191 bytes                             | AEGIS-128X2  | AEGIS-256X2  |
+| 8192 bytes or more                             | AEGIS-128X4  | AEGIS-256X4  |
+
+The tag doesn't count in the size.
+The choice doesn't depend on the CPU, so a message encrypted on one machine can be decrypted on any other.
+
+This is not part of the AEGIS specification, so both sides have to use the same rule.
+Use a dedicated key, and always the same tag size with that key.
+
+There are no streaming, MAC or RAF versions, because the sizes must be known before starting.
 
 ### In-Place Encryption/Decryption
 

@@ -1,14 +1,18 @@
 """Tests for pyaegis Python bindings."""
 
+import os
+
 import pytest
 
 from pyaegis import (
     Aegis128L,
     Aegis128X2,
     Aegis128X4,
+    Aegis128XA,
     Aegis256,
     Aegis256X2,
     Aegis256X4,
+    Aegis256XA,
     AegisError,
     AegisMac128L,
     AegisMac128X2,
@@ -504,6 +508,79 @@ class TestAEGIS256X4:
         """Test that key and nonce sizes are correct."""
         assert Aegis256X4.KEY_SIZE == 32
         assert Aegis256X4.NONCE_SIZE == 32
+
+
+class TestAdaptive:
+    """Tests for AEGIS-128XA and AEGIS-256XA."""
+
+    VARIANTS = (
+        (Aegis128XA, (Aegis128L, Aegis128X2, Aegis128X4)),
+        (Aegis256XA, (Aegis256, Aegis256X2, Aegis256X4)),
+    )
+
+    @pytest.mark.parametrize("tag_size", [16, 32])
+    @pytest.mark.parametrize(
+        ("message_len", "ad_len", "selected"),
+        [
+            (0, 0, 0),
+            (2047, 0, 0),
+            (2047, 2047, 0),
+            (2048, 0, 1),
+            (0, 2048, 1),
+            (8191, 0, 1),
+            (8191, 8191, 1),
+            (8192, 0, 2),
+            (0, 8192, 2),
+            (100_000, 10, 2),
+        ],
+    )
+    @pytest.mark.parametrize(("adaptive", "variants"), VARIANTS)
+    def test_matches_selected_variant(
+        self, adaptive, variants, message_len, ad_len, selected, tag_size
+    ):
+        """Test that the longest input selects the documented variant."""
+        cipher = adaptive(tag_size)
+        key = cipher.random_key()
+        nonce = cipher.random_nonce()
+        plaintext = os.urandom(message_len)
+        aad = os.urandom(ad_len)
+
+        ciphertext = cipher.encrypt(key, nonce, plaintext, associated_data=aad)
+        assert ciphertext == variants[selected](tag_size).encrypt(key, nonce, plaintext, aad)
+        assert cipher.decrypt(key, nonce, ciphertext, associated_data=aad) == plaintext
+
+        detached, tag = cipher.encrypt_detached(key, nonce, plaintext, associated_data=aad)
+        assert detached + tag == ciphertext
+        assert cipher.decrypt_detached(key, nonce, detached, tag, associated_data=aad) == plaintext
+
+        buffer = bytearray(plaintext)
+        assert cipher.encrypt_inplace(key, nonce, buffer, associated_data=aad) == tag
+        assert buffer == detached
+        cipher.decrypt_inplace(key, nonce, buffer, tag, associated_data=aad)
+        assert buffer == plaintext
+
+    @pytest.mark.parametrize("message_len", [100, 2048, 8192])
+    @pytest.mark.parametrize("adaptive", [Aegis128XA, Aegis256XA])
+    def test_decrypt_fails_when_tampered(self, adaptive, message_len):
+        """Test that decryption fails with a modified ciphertext, tag or AAD."""
+        cipher = adaptive()
+        key = cipher.random_key()
+        nonce = cipher.random_nonce()
+        ciphertext = cipher.encrypt(key, nonce, bytes(message_len), associated_data=b"correct")
+
+        for position in (0, -1):
+            tampered = bytearray(ciphertext)
+            tampered[position] ^= 1
+            with pytest.raises(DecryptionError):
+                cipher.decrypt(key, nonce, bytes(tampered), associated_data=b"correct")
+
+        with pytest.raises(DecryptionError):
+            cipher.decrypt(key, nonce, ciphertext, associated_data=b"wrong")
+
+    def test_key_sizes(self):
+        """Test that key and nonce sizes are correct."""
+        assert (Aegis128XA.KEY_SIZE, Aegis128XA.NONCE_SIZE) == (16, 16)
+        assert (Aegis256XA.KEY_SIZE, Aegis256XA.NONCE_SIZE) == (32, 32)
 
 
 class TestCrossVariant:
