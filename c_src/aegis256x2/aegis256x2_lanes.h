@@ -1,5 +1,4 @@
-c_src/include/aegis128xa.h
-gi#if defined(__x86_64__) || defined(_M_AMD64)
+#if defined(__x86_64__) || defined(_M_AMD64)
 
 static AEGIS_ALWAYS_INLINE void
 aegis256x2_lane_blocks(uint8_t *dst, const uint8_t *src, size_t len, aes_block_t *const state,
